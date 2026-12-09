@@ -1,0 +1,11 @@
+NOTICE
+======
+
+Derived from the open-source course repository "awesome-claude-trading"
+(copyright RitOnchain, https://x.com/RitOnchain — retained here because the
+MIT / CC BY 4.0 licences require attribution; branding is removed, the
+attribution is not).
+
+Code in this skill is MIT-licensed; prose is CC BY 4.0. See LICENSE.md.
+Shared components (qtlib, glossary, checklists) are vendored copies pinned in
+.factory.lock; upstream in the source repo remains the original.

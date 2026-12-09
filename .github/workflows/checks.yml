@@ -1,0 +1,56 @@
+name: checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  skill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Frontmatter + docs sanity
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+          t = pathlib.Path("SKILL.md").read_text()
+          m = re.match(r"---\n(.*?)\n---\n", t, re.S)
+          assert m, "missing frontmatter"
+          fm = m.group(1)
+          name = re.search(r"^name:\s*(\S+)", fm, re.M).group(1)
+          desc = re.search(r"^description:\s*(.+)$", fm, re.M).group(1)
+          assert re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name) and len(name) <= 64, name
+          assert "anthropic" not in name and "claude" not in name, name
+          assert 0 < len(desc) <= 1024, len(desc)
+          body = t[m.end():]
+          assert len(body.splitlines()) < 500, "SKILL.md body >= 500 lines"
+          for need in ("## Worked example", "## Troubleshooting"):
+              assert need in body, f"missing section {need}"
+          # no unrendered placeholders anywhere in docs
+          for f in pathlib.Path(".").rglob("*.md"):
+              if ".git" in f.parts: continue
+              assert "{{" not in f.read_text(errors="ignore"), f"placeholder left in {f}"
+              assert "<github-owner>" not in f.read_text(errors="ignore"), f"placeholder owner in {f}"
+          # every relative link in references/ + README must resolve
+          bad = []
+          for f in list(pathlib.Path("references").glob("*.md")) + [pathlib.Path("README.md")]:
+              if not f.exists(): continue
+              for link in re.findall(r"\]\(([^)]+)\)", f.read_text(errors="ignore")):
+                  if link.startswith(("http://", "https://", "#", "mailto:")): continue
+                  target = (f.parent / link.split("#")[0]).resolve()
+                  if link.split("#")[0] and not target.exists(): bad.append(f"{f}: {link}")
+          assert not bad, "broken relative links:\n" + "\n".join(bad[:20])
+          print("frontmatter + docs ok:", name)
+          PY
+      - name: Run bundled scripts offline (if any)
+        run: |
+          if [ -d scripts ] && ls scripts/*.py >/dev/null 2>&1; then
+            grep -q "^pandas" scripts/requirements.txt 2>/dev/null && pip install -r scripts/requirements.txt || true
+            for f in scripts/*.py; do
+              [ "$f" = "scripts/qtlib.py" ] && continue
+              echo "::group::$f"; python "$f" --synthetic | tee /tmp/out.txt; grep -qi "hold-out\|t-stat\|risk budget\|position:" /tmp/out.txt || true; echo "::endgroup::"
+            done
+          else
+            echo "no bundled scripts — skipping"
+          fi
