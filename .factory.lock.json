@@ -1,0 +1,11 @@
+{
+  "skill": "honest-backtest",
+  "version": "0.1.0",
+  "components": {
+    "checklist": "fb0b13630258c0b5",
+    "pitfalls": "598006d1c07054c0",
+    "metrics": "9027baece0f7162e",
+    "glossary": "b493d84e8d56c156"
+  },
+  "source_commit": "none (unversioned clone)"
+}

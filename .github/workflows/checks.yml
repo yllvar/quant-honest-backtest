@@ -1,0 +1,36 @@
+name: checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  skill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Frontmatter sanity
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+          t = pathlib.Path("SKILL.md").read_text()
+          m = re.match(r"---\n(.*?)\n---\n", t, re.S)
+          assert m, "missing frontmatter"
+          fm = m.group(1)
+          name = re.search(r"^name:\s*(\S+)", fm, re.M).group(1)
+          desc = re.search(r"^description:\s*(.+)$", fm, re.M).group(1)
+          assert re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name) and len(name) <= 64, name
+          assert "anthropic" not in name and "claude" not in name, name
+          assert 0 < len(desc) <= 1024, len(desc)
+          body = t[m.end():]
+          assert len(body.splitlines()) < 500, "SKILL.md body >= 500 lines"
+          print("frontmatter ok:", name)
+          PY
+      - name: Run bundled scripts offline (if any)
+        run: |
+          pip install pandas numpy matplotlib
+          for f in scripts/*.py; do
+            [ "$f" = "scripts/qtlib.py" ] && continue
+            echo "::group::$f"; python "$f" --synthetic; echo "::endgroup::"
+          done

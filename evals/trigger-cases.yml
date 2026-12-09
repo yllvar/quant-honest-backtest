@@ -1,0 +1,10 @@
+should:
+  - "Write a backtest for this momentum idea, with costs and a hold-out"
+  - "Check my backtest.py for look-ahead bias before I trust it"
+  - "Is this result believable? It has a Sharpe of 2.1 in-sample"
+  - "Audit this strategy script against the pre-flight checklist"
+should_not:
+  - "Give this backtest file a hostile pass/fix/reject review"  # -> backtest-skeptic
+  - "Is a t-stat of 1.8 statistically significant after 40 variants?"  # -> is-edge-real
+  - "Rebalance my parameters walk-forward so I don't overfit"  # -> walk-forward-validation
+  - "Explain pairs trading to me like I'm 15"  # -> strategy-explainer
